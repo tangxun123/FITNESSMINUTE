@@ -523,6 +523,11 @@
     box-shadow: 0 8px 26px rgba(255, 79, 163, 0.28);
   }
 
+  .music-row { display:flex; align-items:center; gap:10px; width:100%; margin-top:14px; flex-wrap:wrap; color:var(--ink-2); font-size:12px; }
+  #tMusic { color:var(--ink); font-family:var(--sans); padding:6px 12px; }
+  #tMusic.on { color:var(--mint); }
+  #musicTitle { flex:1; min-width:104px; }
+  #musicVolume { width:clamp(65px,15vw,110px); accent-color:var(--mint); cursor:pointer; }
   /* ---- 计时行 ---- */
   .timer-row {
     display: flex;
@@ -1176,6 +1181,11 @@
         <div class="demo-pill" id="demoPill" data-dir="idle"><span>准备开始</span></div>
       </div>
 
+      <div class="music-row">
+        <button class="toggle" type="button" id="tMusic" aria-pressed="false"><span class="dot"></span>♫ 跟练音乐</button>
+        <span id="musicTitle"></span>
+        <input id="musicVolume" type="range" min="0" max="100" value="35" aria-label="跟练音乐音量">
+      </div>
       <!-- 计时 -->
       <div class="timer-row">
         <div class="ring-wrap">
@@ -1434,6 +1444,134 @@ function beep(freq, ms, gainVal) {
   osc.start();
   osc.stop(audioCtx.currentTime + ms / 1000);
 }
+// 每个动作独立配器、根音和旋律。数字是大调音阶级数（从 0 开始），短横表示休止。
+// 节拍数 = 阶段秒数 × BPM / 60，保证每次换动作都落在强拍上。
+const scores = {
+  kegel:   ['静水', 60, 48, 'pad', '0246-420'],
+  soleus:  ['轻踏',120, 50, 'beat','024-642-13'],
+  grip:    ['弹跳',120, 53, 'beat','0424-652'],
+  breathe: ['云息', 60, 46, 'pad', '0246-7-642-0'],
+  ankle:   ['小舟', 80, 48, 'keys','0245-421'],
+  scapula: ['舒展', 72, 51, 'pad', '0-2457-542-1'],
+  tongue:  ['晨露', 60, 53, 'keys','204-520-'],
+  glute:   ['左右律动',120, 45, 'beat','024-52042-641-20'],
+  eye:     ['远山', 60, 50, 'pad', '4-57-420-1'],
+  neck:    ['松林', 72, 48, 'keys','02-45424-210'],
+  spine:   ['回旋', 90, 46, 'keys','024575420242'],
+  quad:    ['蓄力', 90, 50, 'beat','024-74-54210'],
+  chin:    ['微风', 80, 53, 'pad', '20-245-2'],
+  shrug:   ['落羽', 90, 48, 'keys','047-542-0'],
+  toes:    ['足尖',120, 51, 'beat','042-754-20'],
+  fan:     ['花开',100, 50, 'keys','0124575421'],
+  blink:   ['暮色', 60, 45, 'pad', '20-4-57-42'],
+  elbow:   ['小步',100, 48, 'beat','02475-4210']
+};
+const musicVolume = $('musicVolume');
+let musicEnabled = false;
+let band = null;
+try { musicVolume.value = localStorage.getItem('dm.volume') ?? '35'; } catch {}
+
+function mixMusic() {
+  if (!band) return;
+  const level = Number(musicVolume.value)/100 * (speaking ? .22 : 1);
+  band.bus.gain.setTargetAtTime(level, audioCtx.currentTime, speaking ? .035 : .12);
+}
+
+function stopMusic() {
+  if (!band) return;
+  const {bus, notes} = band;
+  band = null;
+  const now = audioCtx.currentTime;
+  bus.gain.cancelScheduledValues(now);
+  bus.gain.setTargetAtTime(0, now, .009);
+  for (const osc of notes) osc.stop(now+.045);
+  setTimeout(() => bus.disconnect(), 70);
+}
+
+function musicNote(midi, at, seconds, volume, type = 'sine', attack = .012) {
+  const osc = audioCtx.createOscillator();
+  const env = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.value = 440 * 2 ** ((midi-69)/12);
+  env.gain.setValueAtTime(0, at);
+  env.gain.linearRampToValueAtTime(volume, at+attack);
+  env.gain.exponentialRampToValueAtTime(.0001, at+seconds);
+  osc.connect(env).connect(band.bus);
+  const notes = band.notes;
+  notes.add(osc);
+  osc.onended = () => notes.delete(osc);
+  osc.start(at);
+  osc.stop(at+seconds);
+}
+
+function playBeat(index, at, resumeLength = 0) {
+  const {beats, interval, score} = band;
+  const [, , root, style, melody] = score;
+  const round = Math.floor(index/beats.length);
+  const pos = index % beats.length;
+  const {accent, phase, length} = beats[pos];
+  const scale = [0,2,4,5,7,9,11];
+  const chord = [0,5,3,4][round%4];
+  const degree = (n) => root + scale[n%7] + 12*Math.floor(n/7);
+  const soft = style === 'pad';
+  // 每阶段换低音与和弦，保持段留出空间，四轮一组变奏。
+  if (accent || resumeLength) {
+    const sustain = resumeLength || length;
+    const bass = (chord + (phase === 1 ? 4 : 0))%7;
+    musicNote(degree(bass)-12, at, sustain, .26, 'sine', .04);
+    for (const offset of [0,2,4]) {
+      musicNote(degree(chord+offset), at, sustain+.15, .085, 'sine', soft ? .24 : .06);
+    }
+  }
+  if (resumeLength) return;
+  const note = melody[pos % melody.length];
+  if (note !== '-') {
+    const pitch = degree(Number(note))+12;
+    musicNote(pitch, at, interval*(soft ? 2.6 : 1.45), accent ? .19 : .13, soft ? 'sine' : 'triangle', soft ? .14 : .012);
+    musicNote(pitch+12, at+.008, interval*.62, .025);
+  }
+  if (style === 'beat') {
+    musicNote(accent ? 38 : 43, at, .21, accent ? .24 : .11);
+    musicNote(88, at+interval/2, .07, .03, 'triangle');
+  }
+}
+
+// 提前排入音频时钟，避免逐帧直接触发音符造成节拍抖动。
+function scheduleMusic() {
+  if (!band || audioCtx.state !== 'running') return;
+  const elapsed = S.elapsedMs/1000;
+  const now = audioCtx.currentTime;
+  const {interval, beats} = band;
+  if (band.origin === null || Math.abs(now-band.origin-elapsed) > .12) {
+    // 在一拍中途恢复时先接回和弦，旋律等待下一拍，避免多打一拍。
+    const remaining = cur().pattern[S.phaseIdx].seconds-S.phaseMs/1000;
+    if (band.origin === null && S.phaseMs > 40 && remaining > .25) {
+      playBeat(Math.floor(elapsed/interval), now, remaining);
+    }
+    band.origin = now-elapsed;
+    band.next = Math.ceil((elapsed-.04)/interval);
+  }
+  while (band.next < beats.length*cur().reps && band.next*interval < elapsed+.10) {
+    playBeat(band.next, Math.max(now, band.origin+band.next*interval));
+    band.next++;
+  }
+}
+
+function startMusic() {
+  if (!musicEnabled || !audioCtx || S.status !== 'running') return;
+  stopMusic();
+  const score = scores[cur().id];
+  const interval = 60/score[1];
+  const beats = cur().pattern.flatMap(({seconds}, phase) =>
+    Array.from({length:Math.round(seconds/interval)}, (_, n) => ({accent:n===0, phase, length:seconds})));
+  const bus = audioCtx.createGain();
+  bus.gain.value = 0;
+  bus.connect(audioCtx.destination);
+  band = {score, beats, interval, bus, notes:new Set(), origin:null, next:0};
+  mixMusic();
+  scheduleMusic();
+}
+
 // 短口令优先于朗读整段提示，避免上一阶段的说明盖过下一拍。
 const voiceCues = {
   kegel: ['盆底轻轻上提', '保持', '慢慢放松'],
@@ -1520,6 +1658,7 @@ voicePanel.onclose = stopVoice;
 function stopVoice() {
   if (!speaking) return;
   speaking = null; // 取消也可能触发 onerror，不应误播提示音
+  mixMusic();
   speech.cancel();
 }
 
@@ -1554,18 +1693,23 @@ function announce(text, kind = 'ready', preview = false) {
     if (voice) msg.voice = voice;
     msg.rate = +rate.value;
     msg.pitch = +pitch.value;
-    msg.onend = () => { if (speaking === msg) speaking = null; };
+    msg.onend = () => {
+      if (speaking === msg) { speaking = null; mixMusic(); }
+    };
     msg.onerror = () => {
       if (speaking !== msg) return;
       speaking = null;
+      mixMusic();
       fallback();
     };
     if (preview) $('voiceFeedback').textContent = `试听：${voice?.name || '系统默认'}`;
     else $('soundLabel').textContent = 'SOUND · 语音';
     speaking = msg;
+    mixMusic();
     speech.speak(msg);
   } catch {
     speaking = null;
+    mixMusic();
     fallback();
   }
 }
@@ -1672,6 +1816,8 @@ function renderCards() {
 
 function renderDetail() {
   const e = cur();
+  const [name, bpm] = scores[e.id];
+  $('musicTitle').textContent = `${name} · ${bpm} BPM`;
   $("dIdx").textContent = "NO. " + String(e.index).padStart(2, "0") + " / " + String(EX.length).padStart(2, "0");
   const badge = $("dBadge");
   badge.textContent = e.visibility;
@@ -2255,11 +2401,12 @@ function loop(ts) {
   S.lastTs = ts;
   if (delta > 400) delta = 400; // 切后台回来不暴冲
   step(delta);
+  scheduleMusic();
   if (S.status === "running") S.rafId = requestAnimationFrame(loop);
 }
 
 function start() {
-  if (S.sound) ensureAudio();
+  if (S.sound || musicEnabled) ensureAudio();
   const e = cur();
   if (S.status === "done") reset();
   if (S.status === "idle") {
@@ -2275,6 +2422,7 @@ function start() {
     announcePhase();
   }
   S.status = "running";
+  startMusic();
   $('demoStage').classList.remove('paused');
   for (const animation of $('demoStage').getAnimations({subtree:true})) {
     if (animation.playState === 'paused') animation.play();
@@ -2289,6 +2437,7 @@ function start() {
 }
 
 function pause() {
+  stopMusic();
   stopVoice();
   S.status = "paused";
   $('demoStage').classList.add('paused');
@@ -2300,6 +2449,7 @@ function pause() {
 }
 
 function reset() {
+  stopMusic();
   stopVoice();
   cancelAnimationFrame(S.rafId);
   S.status = "idle";
@@ -2317,6 +2467,7 @@ function reset() {
 }
 
 function finish() {
+  stopMusic();
   S.status = "done";
   cancelAnimationFrame(S.rafId);
   setPhaseText("完成", "done", "这一组打卡成功 · 该起身喝口水了", true);
@@ -2412,6 +2563,21 @@ $("btnMain").addEventListener("click", () => {
 
 $("btnReset").addEventListener("click", reset);
 $("btnPrev").addEventListener("click", prev);
+
+$('tMusic').onclick = () => {
+  if (!musicEnabled) {
+    ensureAudio();
+    if (!audioCtx) { $('musicTitle').textContent = '此浏览器不支持音乐播放'; return; }
+  }
+  musicEnabled = !musicEnabled;
+  $('tMusic').classList.toggle('on', musicEnabled);
+  $('tMusic').setAttribute('aria-pressed', String(musicEnabled));
+  if (musicEnabled) startMusic(); else stopMusic();
+};
+musicVolume.oninput = () => {
+  mixMusic();
+  try { localStorage.setItem('dm.volume', musicVolume.value); } catch {}
+};
 
 $("tSound").addEventListener("click", () => {
   S.sound = !S.sound;
