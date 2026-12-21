@@ -4,10 +4,10 @@ const { Script } = require('node:vm');
 const { minify: minifyHTML } = require('html-minifier-terser');
 const CleanCSS = require('clean-css');
 const terser = require('terser');
-const obfuscator = require('javascript-obfuscator');
+const obfuscate = process.argv.includes('--obfuscate');
 
 const dist = path.join(__dirname, 'dist');
-const files = ['index.html', 'app.min.js', 'style.min.css', 'favicon.ico'];
+const files = ['index.html', 'app.min.js', 'style.min.css', 'favicon.ico', 'LICENSE'];
 
 async function build() {
   let html = await fs.readFile(path.join(__dirname, 'index.html'), 'utf8');
@@ -32,16 +32,17 @@ async function build() {
     compress: { drop_console: true, drop_debugger: true },
     mangle: true, format: { comments: false }, sourceMap: false
   });
-  const js = obfuscator.obfuscate(compressed.code, {
+  const js = obfuscate ? require('javascript-obfuscator').obfuscate(compressed.code, {
     seed: 42, compact: true, sourceMap: false,
     stringArray: true, stringArrayThreshold: 0.8, stringArrayEncoding: ['base64'],
     controlFlowFlattening: false, deadCodeInjection: false, renameProperties: false
-  }).getObfuscatedCode();
+  }).getObfuscatedCode() : compressed.code;
   new Script(js);
   if (/<(?:script|style)>/i.test(page) || [page, css.styles, js].some(s => s.includes('sourceMappingURL='))) {
     throw Error('检测到内联代码或源码映射，停止发布');
   }
-  const outputs = [page, js, css.styles, await fs.readFile(path.join(__dirname, 'favicon.ico'))];
+  const outputs = [page, js, css.styles, await fs.readFile(path.join(__dirname, 'favicon.png')),
+    await fs.readFile(path.join(__dirname, 'LICENSE'))];
   await fs.mkdir(dist, { recursive: true });
   if ((await fs.lstat(dist)).isSymbolicLink()) throw Error('dist 不能是符号链接');
   // 不清空用户目录；发现额外文件时拒绝将其混入发布包。

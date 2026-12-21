@@ -1,9 +1,14 @@
 {
-  "name": "deskminute",
+  "name": "FITNESSMINUTE",
+  "description": "工位一分钟：带 SVG 动画、中文口令和节拍音乐的坐姿练习工具",
+  "license": "MIT",
+  "engines": { "node": ">=22" },
   "private": true,
   "scripts": {
     "dev": "node dev.cjs",
-    "build": "node build.cjs"
+    "test": "node --test",
+    "build": "node build.cjs",
+    "build:obfuscated": "node build.cjs --obfuscate"
   },
   "devDependencies": {
     "clean-css": "5.3.3",

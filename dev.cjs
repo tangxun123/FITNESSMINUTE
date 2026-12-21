@@ -6,7 +6,7 @@ const { createHash } = require('node:crypto');
 const port = Number(process.env.PORT || 5173);
 const host = '127.0.0.1';
 const page = path.join(__dirname, 'index.html');
-const icon = path.join(__dirname, 'favicon.ico');
+const icon = path.join(__dirname, 'favicon.png');
 const clients = new Set();
 
 function snapshot() {
@@ -41,8 +41,7 @@ function inject({ html, version }) {
       window.addEventListener('pagehide', () => updates.close());
     })();
   </script>`;
-  return html.replace(/<link rel="icon"[^>]*>/i, '<link rel="icon" href="/favicon.ico">')
-    .replace(/<\/body>/i, client + '</body>');
+  return html.replace(/<\/body>/i, client + '</body>');
 }
 
 function send(res, { version, styles }) {
@@ -59,7 +58,7 @@ const server = http.createServer((req, res) => {
     if (url === '/' || url === '/index.html') {
       const body = inject(snapshot());
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(body);
-    } else if (url === '/favicon.ico') {
+    } else if (url === '/favicon.ico' || url === '/favicon.png') {
       const data = fs.readFileSync(icon);
       res.writeHead(200, { 'Content-Type': 'image/png' }).end(data);
     } else if (url === '/__updates') {
@@ -80,7 +79,7 @@ server.on('error', error => {
   process.exitCode = 1;
 });
 server.listen(port, host, () => {
-  console.log(`DeskMinute 热更新：http://${host}:${port}/`);
+  console.log(`FITNESSMINUTE 热更新：http://${host}:${port}/`);
   // 监听文件状态，兼容编辑器以临时文件替换原文件的保存方式。
   fs.watchFile(page, { interval: 200 }, () => {
     try {

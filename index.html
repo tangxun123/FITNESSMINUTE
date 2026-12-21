@@ -2,10 +2,10 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
-<link rel="icon" type="image/svg+xml" href="http://static.lanx.chat/assetsFile/workerHealth/favicon.ico" />
+<link rel="icon" type="image/png" href="./favicon.png" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DeskMinute · 工位一分钟</title>
-<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" />
+<title>FITNESSMINUTE · 工位锻炼一分钟</title>
+<meta name="description" content="FITNESSMINUTE 工位锻炼一分钟：18 个坐姿练习，配有动作演示、节奏音乐和中文语音口令。" />
 <style>
   :root {
     --bg: #05070c;
@@ -901,7 +901,7 @@
   <div class="brand">
     <span class="brand-mark"></span>
     <span class="brand-name">FITNESSMINUTE</span>
-    <span class="brand-sub">摸鱼锻炼一分钟</span>
+    <span class="brand-sub">工位锻炼一分钟</span>
   </div>
 
   <div class="scene-wrap">
@@ -1184,7 +1184,8 @@
       <div class="music-row">
         <button class="toggle" type="button" id="tMusic" aria-pressed="false"><span class="dot"></span>♫ 跟练音乐</button>
         <span id="musicTitle"></span>
-        <input id="musicVolume" type="range" min="0" max="100" value="35" aria-label="跟练音乐音量">
+        <input id="musicVolume" type="range" min="0" max="100" value="55" aria-label="跟练音乐音量">
+        <output id="volumeValue" for="musicVolume">55%</output>
       </div>
       <!-- 计时 -->
       <div class="timer-row">
@@ -1289,7 +1290,7 @@
   </section>
 
   <footer>
-    DESKMINUTE · MIT · 不是医疗建议，动作以无痛为前提<br />
+    FITNESSMINUTE · MIT · 不是医疗建议，动作以无痛为前提<br />
     出现疼痛 / 麻木 / 眩晕请停止并咨询医生
   </footer>
 </div>
@@ -1312,18 +1313,18 @@ const DATA = {
   exercises: [
     { id:"kegel", index:1, name:"提肛 · 凯格尔", alias:"盆底肌唤醒", region:"盆底", visibility:"隐形", scenes:["开会","摸鱼","等回复"], difficulty:1, duration:64, reps:8,
       pattern:[{phase:"收紧",seconds:3,hint:"呼气，像憋住排气一样向上提"},{phase:"保持",seconds:2,hint:"稳住，别憋气，正常呼吸"},{phase:"放松",seconds:3,hint:"完全松开，感受盆底回落"}],
-      benefits:["改善盆底肌张力","缓解久坐会阴压迫","辅助预防痔疮与漏尿"],
+      benefits:["练习辨别盆底肌的收紧与放松","协调呼吸与发力"],
       cues:["力量只用三成，能坚持才是有效训练","大腿、臀部、腹部保持松弛"],
       avoid:["不要屏息发力","急性炎症期、术后恢复期先咨询医生"], heat:96 },
     { id:"soleus", index:2, name:"比目鱼肌泵", alias:"坐姿提踵", region:"下肢", visibility:"低存在感", scenes:["开会","摸鱼","餐后","久坐后"], difficulty:1, duration:60, reps:12,
       pattern:[{phase:"抬脚跟",seconds:2,hint:"前脚掌贴地，脚跟缓慢离地到最高"},{phase:"顶点停",seconds:1,hint:"顶峰收紧小腿，不要弹跳"},{phase:"落回",seconds:2,hint:"控制住，两秒慢慢落下"}],
-      benefits:["激活小腿第二心脏，促下肢回流","缓解久坐小腿水肿酸胀","辅助餐后血糖平稳"],
+      benefits:["活动小腿和脚踝","打断长时间静坐"],
       cues:["全程脚掌不离地，膝盖角度不变","动作越慢越有效，别用惯性甩"],
       avoid:["静脉曲张急性期、下肢深静脉血栓史者慎做"], heat:88 },
     { id:"grip", index:3, name:"桌面握力循环", alias:"鼠标手松解", region:"上肢", visibility:"隐形", scenes:["开会","摸鱼","等回复","屏幕间歇"], difficulty:1, duration:60, reps:15,
-      pattern:[{phase:"全力握拳",seconds:2,hint:"五指收拢，掌心发力"},{phase:"张开手指",seconds:2,hint:"十指尽力张开，像撑开一把伞"}],
+      pattern:[{phase:"轻握拳头",seconds:2,hint:"五指收拢，掌心轻轻发力"},{phase:"张开手指",seconds:2,hint:"十指自然张开，像撑开一把伞"}],
       benefits:["缓解腕管与指屈肌紧张","改善长时间敲键盘的手部僵硬","提升前臂血液循环"],
-      cues:["手腕保持中立，不要向内折","握与放都做到极限但不疼痛"],
+      cues:["手腕保持中立，不要向内折","在舒适范围内开合"],
       avoid:["腱鞘炎急性肿胀期减量或暂停"], heat:74 },
     { id:"breathe", index:4, name:"4-2-6 腹式呼吸", alias:"核心唤醒呼吸", region:"呼吸", visibility:"隐形", scenes:["开会","等回复","通勤","午休"], difficulty:1, duration:60, reps:5,
       pattern:[{phase:"吸气",seconds:4,hint:"鼻子吸气，腹部向外鼓起，肩膀别抬"},{phase:"屏息",seconds:2,hint:"轻轻停住，不要用力憋"},{phase:"呼气",seconds:6,hint:"嘴微张，缓慢呼尽，肋骨下沉"}],
@@ -1331,9 +1332,9 @@ const DATA = {
       cues:["手放腹部感受起伏，胸口尽量不动","呼气时长大于吸气是关键"],
       avoid:["感到头晕即恢复自然呼吸，不要硬撑"], heat:81 },
     { id:"ankle", index:5, name:"勾脚绷脚泵", alias:"踝泵运动", region:"下肢", visibility:"隐形", scenes:["开会","摸鱼","通勤","久坐后"], difficulty:1, duration:60, reps:10,
-      pattern:[{phase:"勾脚",seconds:3,hint:"脚尖回勾，小腿后侧拉长到极限"},{phase:"绷脚",seconds:3,hint:"脚尖下压，小腿前侧发力"}],
-      benefits:["促进静脉回流，预防下肢血栓","缓解脚踝僵硬与鞋子压迫","久坐后起身更轻盈"],
-      cues:["膝盖保持不动，只动踝关节","到极限位置停半秒再换方向"],
+      pattern:[{phase:"勾脚",seconds:3,hint:"脚尖回勾，感受小腿后侧轻微拉伸"},{phase:"绷脚",seconds:3,hint:"脚尖轻轻下压"}],
+      benefits:["练习踝关节屈伸","改变久坐时脚踝的固定姿势"],
+      cues:["膝盖保持不动，只动踝关节","在舒适位置稍停再换方向"],
       avoid:["踝关节扭伤未愈者减小幅度"], heat:79 },
     { id:"scapula", index:6, name:"肩胛后收", alias:"沉肩夹背", region:"肩颈", visibility:"隐形", scenes:["开会","等回复","屏幕间歇"], difficulty:1, duration:60, reps:6,
       pattern:[{phase:"夹紧",seconds:5,hint:"肩胛骨向下向后靠拢，胸口打开"},{phase:"放松",seconds:5,hint:"缓慢松开，肩膀落回原位"}],
@@ -1342,7 +1343,7 @@ const DATA = {
       avoid:["颈椎急性疼痛期不做颈部代偿"], heat:90 },
     { id:"tongue", index:7, name:"舌抵上颚", alias:"Mewing 口腔静练", region:"口腔", visibility:"隐形", scenes:["开会","摸鱼","通勤"], difficulty:1, duration:64, reps:8,
       pattern:[{phase:"贴紧上颚",seconds:4,hint:"整个舌面贴上颚，轻压不发狠"},{phase:"放松舌体",seconds:4,hint:"舌头落回口底，嘴唇闭合"}],
-      benefits:["改善口呼吸与打鼾倾向","让下颌线条更紧致","辅助改善头前伸姿态"],
+      benefits:["感受舌位变化","练习放松下颌"],
       cues:["鼻子呼吸，嘴唇始终闭合","牙齿轻咬不咬紧"],
       avoid:["颞下颌关节紊乱者避免用力顶压"], heat:68 },
     { id:"glute", index:8, name:"单侧臀桥夹紧", alias:"坐姿臀部激活", region:"臀部", visibility:"隐形", scenes:["开会","摸鱼","久坐后"], difficulty:1, duration:64, reps:8,
@@ -1357,7 +1358,7 @@ const DATA = {
       avoid:["出现复视或持续胀痛请就医筛查"], heat:86 },
     { id:"neck", index:10, name:"颈部等长对抗", alias:"手撑抗阻", region:"肩颈", visibility:"低存在感", scenes:["开会","等回复","午休"], difficulty:1, duration:60, reps:6,
       pattern:[{phase:"左侧对抗",seconds:5,hint:"手掌抵左太阳穴，头轻压手，头不动"},{phase:"右侧对抗",seconds:5,hint:"换右侧，力量只到三成"}],
-      benefits:["稳定颈椎深层肌群","缓解久坐颈部疲劳","预防落枕与僵硬"],
+      benefits:["练习轻度抗阻时保持头颈稳定","感受颈部肌肉发力"],
       cues:["全程脖子不动，只有肌肉在使劲","配合正常呼吸，不憋气"],
       avoid:["颈椎有骨刺、眩晕、手麻者先就医"], heat:70 },
     { id:"spine", index:11, name:"坐姿脊柱旋转", alias:"椅上松腰", region:"腰腹", visibility:"低存在感", scenes:["摸鱼","开会","久坐后"], difficulty:1, duration:64, reps:8,
@@ -1469,11 +1470,19 @@ const scores = {
 const musicVolume = $('musicVolume');
 let musicEnabled = false;
 let band = null;
-try { musicVolume.value = localStorage.getItem('dm.volume') ?? '35'; } catch {}
+try { musicVolume.value = localStorage.getItem('dm.volume') ?? musicVolume.defaultValue; } catch {}
+$('volumeValue').value = musicVolume.value + '%';
+
+// 音乐单独提升约 4 dB，峰值过高时平滑限幅，不改变提示音或系统语音。
+const musicCurve = Float32Array.from({length: 2049}, (_, i) => {
+  const x = (i / 1024 - 1) * 1.6;
+  const peak = Math.max(0, Math.abs(x) - .65);
+  return peak ? Math.sign(x) * (.65 + .25 * Math.tanh(peak / .25)) : x;
+});
 
 function mixMusic() {
   if (!band) return;
-  const level = Number(musicVolume.value)/100 * (speaking ? .22 : 1);
+  const level = Number(musicVolume.value)/100 * (speaking ? .16 : 1);
   band.bus.gain.setTargetAtTime(level, audioCtx.currentTime, speaking ? .035 : .12);
 }
 
@@ -1566,7 +1575,9 @@ function startMusic() {
     Array.from({length:Math.round(seconds/interval)}, (_, n) => ({accent:n===0, phase, length:seconds})));
   const bus = audioCtx.createGain();
   bus.gain.value = 0;
-  bus.connect(audioCtx.destination);
+  const limiter = audioCtx.createWaveShaper();
+  limiter.curve = musicCurve;
+  bus.connect(limiter).connect(audioCtx.destination);
   band = {score, beats, interval, bus, notes:new Set(), origin:null, next:0};
   mixMusic();
   scheduleMusic();
@@ -1931,7 +1942,7 @@ const DEMO = {
   grip: {
     view: "hand", spot: "palm", motion: "",
     arrows: { mode: "squeeze", x: 200, y: 172, r: 96 },
-    steps: [{ t: "五指用力握紧 ✊", d: "up" }, { t: "十指张开放松 ✋", d: "down" }]
+    steps: [{ t: "五指轻轻握拢 ✊", d: "up" }, { t: "十指张开放松 ✋", d: "down" }]
   },
   breathe: {
     view: "body", spot: "chest", motion: "breathe",
@@ -2575,6 +2586,7 @@ $('tMusic').onclick = () => {
   if (musicEnabled) startMusic(); else stopMusic();
 };
 musicVolume.oninput = () => {
+  $('volumeValue').value = musicVolume.value + '%';
   mixMusic();
   try { localStorage.setItem('dm.volume', musicVolume.value); } catch {}
 };
