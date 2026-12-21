@@ -387,7 +387,9 @@
   #viewBody[data-motion="torso"] #farArm,
   #viewBody[data-motion="torso"] #fig-desk,
   #viewBody[data-motion="quad"] #fig-desk,
-  #viewBody:not([data-motion="glute"]) #sides { display:none }
+  #viewBody:not([data-motion="glute"]):not([data-motion="pelvis"]) #hipDetail,
+  #viewBody:not([data-motion="glute"]) .glute-only,
+  #viewBody:not([data-motion="pelvis"]) .pelvis-only { display:none }
   @media (prefers-reduced-motion: reduce) { .demo-stage * { animation:none !important; transition:none !important; } }
 
   /* ---- 目标区热区 ---- */
@@ -837,6 +839,17 @@
     line-height: 1.9;
   }
 
+  #voiceOpen { color: var(--ink); font-family: var(--sans); }
+  #voicePanel { margin: auto; width: min(370px, 92vw); padding: 24px; border: 1px solid #334055;
+    border-radius: 20px; color: var(--ink); background: #101724; color-scheme: dark; accent-color: var(--mint); }
+  #voicePanel::backdrop { background: #030610ba; backdrop-filter: blur(5px); }
+  #voicePanel label { display: block; margin-top: 18px; font-size: 14px; }
+  #voicePanel select, #voicePanel input { width: 100%; margin-top: 8px; }
+  #voicePanel select { padding: 10px; border: 1px solid #334055; border-radius: 9px; background: #192436; }
+  #voicePanel output { float: right; color: var(--mint); font-family: var(--mono); }
+  #voicePanel p { color: #aebdd4; font-size: 12px; line-height: 1.6; margin-top: 10px; }
+  #voicePanel .controls { justify-content: space-between; }
+
   /* ---- 响应式 ---- */
   @media (max-width: 1080px) {
     .stage-grid { grid-template-columns: 1fr; }
@@ -882,11 +895,29 @@
   <div class="scene-wrap">
     <div class="chips" id="chips"></div>
     <div class="toggle-row">
-      <button class="toggle" id="tSound" type="button"><span class="dot"></span><span>SOUND</span></button>
+      <button class="toggle" id="tSound" type="button" aria-pressed="false" title="开启中文动作口令，不支持时使用提示音"><span class="dot"></span><span id="soundLabel">SOUND · 语音</span></button>
+      <button class="toggle" id="voiceOpen" type="button" aria-haspopup="dialog">音色</button>
       <button class="toggle" id="tHaptic" type="button"><span class="dot"></span><span>HAPTIC</span></button>
     </div>
   </div>
 </header>
+
+<dialog id="voicePanel" aria-labelledby="voiceTitle">
+  <h3 id="voiceTitle">跟练语音</h3>
+  <label for="voiceChoice">中文声音</label>
+  <select id="voiceChoice"></select>
+  <p id="voiceHint"></p>
+  <label for="voiceRate">语速 <output id="rateValue"></output></label>
+  <input type="range" id="voiceRate" min="0.8" max="1.3" step="0.05" value="1.05">
+  <label for="voicePitch">音调 <output id="pitchValue"></output></label>
+  <input type="range" id="voicePitch" min="0.7" max="1.3" step="0.05" value="1">
+  <p id="voiceFeedback" role="status"></p>
+  <div class="controls">
+    <button class="btn" id="voiceDefault">恢复默认</button>
+    <button class="btn" id="voicePreview">▶ 试听</button>
+    <button class="btn btn-main" id="voiceDone">完成</button>
+  </div>
+</dialog>
 
 <div class="shell">
   <div class="stage-grid">
@@ -990,9 +1021,34 @@
               <use href="#portrait" transform="translate(184 37) scale(.24) translate(-200 -144)"/>
               <g id="leftPress"></g><g id="rightPress"></g>
             </g>
-            <g id="sides" font-size="12" text-anchor="middle" fill="#e8efff">
-              <text x="85" y="144">左</text><text x="115" y="144">右</text>
-              <circle id="leftHip" cx="85" cy="162" r="10" fill="#00f5a0"/><circle id="rightHip" cx="115" cy="162" r="10" fill="#00f5a0"/>
+            <!-- 后视放大图：虚线保留放松轮廓，便于比较收缩幅度 -->
+            <g id="hipDetail" transform="translate(66 148)" font-size="12" text-anchor="middle" fill="#e8efff">
+              <path d="M60 4 H104" stroke="#84fada" stroke-dasharray="3 4"/>
+              <rect x="-62" y="-77" width="124" height="151" rx="18" fill="#10192e" stroke="#456175"/>
+              <text class="glute-only" y="-55">臀肌 · 后视</text>
+              <text class="pelvis-only" y="-55">盆底 · 后视示意</text>
+              <path d="M-37 -40 Q0 -34 37 -40 L45 -12 L39 40 H6 L0 23 L-6 40 H-39 L-45 -12Z" fill="#434e86"/>
+              <path d="M-37 -36 Q0 -29 37 -36" stroke="#99a8e6" stroke-width="5" fill="none"/>
+              <g id="hipLeft">
+                <path id="hipOutline" d="M-37 -28 Q-54 6 -39 24 Q-19 36 -2 18 L-2 -22Z" fill="url(#pants)" stroke="#a4b3ea" stroke-dasharray="3 3"/>
+                <g id="leftHip" class="glute-only">
+                  <g id="leftHipArt">
+                  <path d="M-37 -28 Q-54 6 -39 24 Q-19 36 -2 18 L-2 -22Z" fill="url(#shirt)" stroke="#84ffe2"/>
+                  <path d="M-36 12 L-19 -5 M-29 -5 H-19 V5" fill="none" stroke="#0c504e" stroke-width="3"/>
+                  </g>
+                </g>
+              </g>
+              <g transform="scale(-1 1)">
+                <use href="#hipOutline"/>
+                <g id="rightHip" class="glute-only"><use href="#leftHipArt"/></g>
+              </g>
+              <g class="glute-only" font-weight="700"><text id="leftLabel" x="-26" y="60">左</text><text id="rightLabel" x="26" y="60">右</text></g>
+              <g class="pelvis-only">
+                <path d="M-32 0 Q0 61 32 0" stroke="#dbedff" stroke-dasharray="3 4" fill="none"/>
+                <path id="floorBand" stroke="#56ffcb" stroke-width="7" fill="none"/>
+                <path id="floorLift" d="M0 0 V-18 M-7 -11 L0 -18 L7 -11" stroke="#fff" stroke-width="3" fill="none"/>
+                <text y="60" fill="#97ffdf">轻提 · 不夹臀</text>
+              </g>
             </g>
           </g>
 
@@ -1333,11 +1389,152 @@ function beep(freq, ms, gainVal) {
   osc.start();
   osc.stop(audioCtx.currentTime + ms / 1000);
 }
-function cue(kind) {
+// 短口令优先于朗读整段提示，避免上一阶段的说明盖过下一拍。
+const voiceCues = {
+  kegel: ['盆底轻轻上提', '保持', '慢慢放松'],
+  soleus: ['抬脚跟', '停', '慢慢落下'],
+  grip: ['握紧拳头', '张开手指'],
+  breathe: ['吸气，腹部鼓起', '轻轻屏息', '缓慢呼气，腹部回落'],
+  ankle: ['脚尖回勾', '脚尖下压'],
+  scapula: ['肩胛向后向下收紧', '慢慢放松肩膀'],
+  tongue: ['舌面轻贴上颚', '舌头放松，双唇闭合'],
+  glute: ['左臀收紧', '右臀收紧', '双侧放松'],
+  eye: ['望向远处', '看向近处'],
+  neck: ['左手抵住太阳穴，头不动', '右手抵住太阳穴，头不动'],
+  spine: ['向左转，骨盆不动', '向右转，骨盆不动'],
+  quad: ['伸直膝盖，脚尖回勾', '缓慢收回，准备换腿']
+};
+const speech = window.speechSynthesis;
+let speaking = null;
+const voicePanel = $('voicePanel');
+const voiceChoice = $('voiceChoice');
+const rate = $('voiceRate'), pitch = $('voicePitch');
+const voiceKey = 'dm.voice.v1';
+let preferredVoice = '';
+try {
+  const saved = JSON.parse(localStorage.getItem(voiceKey));
+  if (saved) {
+    preferredVoice = saved.uri || '';
+    if (Number.isFinite(saved.rate)) rate.value = saved.rate;
+    if (Number.isFinite(saved.pitch)) pitch.value = saved.pitch;
+  }
+} catch { /* 隐私模式下使用本次页面设置 */ }
+
+function chineseVoices(voices) {
+  return voices.filter(v => /^(zh|cmn|yue)([-_]|$)/i.test(v.lang));
+}
+
+function refreshVoices() {
+  const voices = chineseVoices(speech?.getVoices() || []);
+  voiceChoice.replaceChildren(new Option('自动选择', ''));
+  for (const v of voices) voiceChoice.add(new Option(`${v.name} · ${v.lang}`, v.voiceURI));
+  const available = voices.some(v => v.voiceURI === preferredVoice);
+  voiceChoice.value = available ? preferredVoice : '';
+  $('voiceHint').textContent = !speech || !window.SpeechSynthesisUtterance ? '浏览器不支持语音，跟练时将使用提示音。'
+    : preferredVoice && !available ? '上次选择的声音暂不可用，已切换为自动选择。'
+    : voices.length === 0 ? '暂未检测到中文声音，可试听系统默认语音，或在系统中添加中文声音。'
+    : voices.length === 1 ? '当前只有一个中文声音。可调整语速和音调，或在系统中添加更多声音。'
+    : `可选 ${voices.length} 个中文声音，来自当前系统和浏览器。`;
+}
+
+function showVoiceValues() {
+  $('rateValue').value = Number(rate.value).toFixed(2) + '×';
+  $('pitchValue').value = Number(pitch.value).toFixed(2);
+}
+
+function saveVoice() {
+  showVoiceValues();
+  try {
+    localStorage.setItem(voiceKey, JSON.stringify({uri: preferredVoice, rate: +rate.value, pitch: +pitch.value}));
+  } catch { $('voiceFeedback').textContent = '当前浏览器仅能保留本次设置。'; }
+}
+
+speech?.addEventListener('voiceschanged', refreshVoices);
+$('voiceOpen').onclick = () => {
+  if (S.status === 'running') pause();
+  stopVoice();
+  refreshVoices();
+  showVoiceValues();
+  $('voiceFeedback').textContent = S.status === 'paused' ? '训练已暂停，关闭后按「继续」恢复。' : '试听不会开启跟练声音。';
+  voicePanel.showModal();
+};
+voiceChoice.onchange = () => { preferredVoice = voiceChoice.value; saveVoice(); };
+rate.oninput = pitch.oninput = saveVoice;
+$('voiceDefault').onclick = () => {
+  stopVoice();
+  preferredVoice = '';
+  rate.value = rate.defaultValue;
+  pitch.value = pitch.defaultValue;
+  refreshVoices();
+  saveVoice();
+};
+$('voicePreview').onclick = () => announce('肩膀放松，慢慢吸气。保持，缓缓呼气。', 'ready', true);
+$('voiceDone').onclick = () => voicePanel.close();
+voicePanel.onclose = stopVoice;
+
+function stopVoice() {
+  if (!speaking) return;
+  speaking = null; // 取消也可能触发 onerror，不应误播提示音
+  speech.cancel();
+}
+
+function playTone(kind) {
   if (kind === "done") beep(1320, 180, 0.06);
   else if (kind === "relax") beep(620, 55, 0.045);
   else if (kind === "hold") beep(990, 45, 0.04);
   else beep(880, 55, 0.05);
+}
+
+function announce(text, kind = 'ready', preview = false) {
+  if (!S.sound && !preview) return;
+  stopVoice();
+  const fallback = () => {
+    if (preview) {
+      $('voiceFeedback').textContent = '试听失败，请换一个声音或检查系统中文语音包。';
+      return;
+    }
+    $('soundLabel').textContent = 'SOUND · 提示音';
+    playTone(kind);
+  };
+  if (!speech || !window.SpeechSynthesisUtterance) return fallback();
+  try {
+    // 部分浏览器首次返回空列表，仍可用 lang 请求系统默认普通话。
+    const voices = speech.getVoices();
+    const chinese = chineseVoices(voices);
+    const voice = chinese.find(v => v.voiceURI === preferredVoice)
+      || chinese.find(v => /^zh[-_](CN|Hans)/i.test(v.lang)) || chinese[0];
+    if (voices.length && !voice) return fallback();
+    const msg = new SpeechSynthesisUtterance(text);
+    msg.lang = voice?.lang || 'zh-CN';
+    if (voice) msg.voice = voice;
+    msg.rate = +rate.value;
+    msg.pitch = +pitch.value;
+    msg.onend = () => { if (speaking === msg) speaking = null; };
+    msg.onerror = () => {
+      if (speaking !== msg) return;
+      speaking = null;
+      fallback();
+    };
+    if (preview) $('voiceFeedback').textContent = `试听：${voice?.name || '系统默认'}`;
+    else $('soundLabel').textContent = 'SOUND · 语音';
+    speaking = msg;
+    speech.speak(msg);
+  } catch {
+    speaking = null;
+    fallback();
+  }
+}
+
+function announcePhase(kind) {
+  const phase = cur().pattern[S.phaseIdx];
+  if (phase.seconds * 1000 - S.phaseMs < 750) return;
+  announce(voiceCues[cur().id]?.[S.phaseIdx] || phase.phase, kind);
+}
+
+function cue(kind) {
+  // 每轮结束也使用 done 音效，只有整组真正结束才播报完成。
+  if (S.status === 'done') announce('训练完成，休息一下吧', kind);
+  else announcePhase(kind);
   if (S.haptic && navigator.vibrate) navigator.vibrate(kind === "done" ? [60, 60, 120] : 18);
 }
 
@@ -1698,6 +1895,27 @@ function drawPress(id, side, amount) {
   arm.children[2].setAttribute('d', `M${wrist} L${184+side*(8+17*amount)} ${151-123*amount}`);
 }
 
+function drawHipDetail(id, active, phase, t, amount) {
+  if (id === 'kegel') {
+    // 盆底带收窄、上提，臀部外轮廓与坐姿保持不动。
+    const width = 32 - 12*amount;
+    path('floorBand', `M${-width} 0 Q0 ${61-46*amount} ${width} 0`);
+    transform('floorLift', `translate(0 ${22-23*amount})`);
+    return;
+  }
+  // 先收紧并保持，换侧时交接，第三段才完全卸力。
+  const blend = active ? ease(t/.55) : 0;
+  const left = !active ? 0 : phase === 0 ? blend : phase === 1 ? 1-blend : 0;
+  const right = !active ? 0 : phase === 1 ? blend : phase === 2 ? 1-ease(t) : 0;
+  for (const [side, tension] of [['left', left], ['right', right]]) {
+    transform(side+'Hip', `translate(0 ${-8*tension}) scale(${1-.24*tension} ${1-.25*tension})`);
+    $(side+'Hip').setAttribute('opacity', tension);
+    $(side+'Label').setAttribute('fill', tension > .45 ? '#60ffca' : '#b0bedc');
+  }
+  const squeeze = left + right;
+  path('thigh', `M160 137 Q${148+15*squeeze} 165 ${177+5*squeeze} 165 L261 170 Q279 156 263 145 L199 133Z`);
+}
+
 function drawPose() {
   const { id, pattern } = cur();
   const active = S.status === 'running' || S.status === 'paused';
@@ -1741,12 +1959,9 @@ function drawPose() {
     drawPress('leftPress', 1, Math.max(0,side));
     drawPress('rightPress', -1, Math.max(0,-side));
   }
-  if (id === 'glute') {
-    $('leftHip').setAttribute('opacity', .18+.82*Math.max(0,side));
-    $('rightHip').setAttribute('opacity', .18+.82*Math.max(0,-side));
-  }
+  if (id === 'glute' || id === 'kegel') drawHipDetail(id, active, i, t, amount);
   const offset = {calf:[10*heel,-lift], ankle:[45,-16], shoulder:[-12-11*shoulder,3*shoulder],
-    pelvis:[0,-7*amount], hip:[-23,0], chest:[12+breath,10], thigh:[0,-lift/2]}[demoOf().spot] || [0,0];
+    pelvis:[-10,6-10*amount], hip:[-30,0], chest:[12+breath,10], thigh:[0,-lift/2]}[demoOf().spot] || [0,0];
   $('zoneLayer').setAttribute('transform', `translate(${offset})`);
 }
 
@@ -1936,7 +2151,7 @@ function loop(ts) {
 }
 
 function start() {
-  ensureAudio();
+  if (S.sound) ensureAudio();
   const e = cur();
   if (S.status === "done") reset();
   if (S.status === "idle") {
@@ -1948,6 +2163,8 @@ function start() {
     setPhaseText(p0.phase, toneOf(p0.phase), p0.hint, true);
     applyDemoPhase(0);
     cue(toneOf(p0.phase));
+  } else if (S.status === 'paused') {
+    announcePhase();
   }
   S.status = "running";
   $('demoStage').classList.remove('paused');
@@ -1964,6 +2181,7 @@ function start() {
 }
 
 function pause() {
+  stopVoice();
   S.status = "paused";
   $('demoStage').classList.add('paused');
   for (const animation of $('demoStage').getAnimations({subtree:true})) animation.pause();
@@ -1974,6 +2192,7 @@ function pause() {
 }
 
 function reset() {
+  stopVoice();
   cancelAnimationFrame(S.rafId);
   S.status = "idle";
   S.phaseIdx = 0;
@@ -2012,6 +2231,7 @@ function select(i) {
   if (i < 0 || i >= EX.length) return;
   S.idx = i;
   reset();
+  announce(cur().name);
   renderDetail();
   renderCards();
   setPhaseText("准备", "ready", "按空格或下方按钮开始", false);
@@ -2084,7 +2304,15 @@ $("btnPrev").addEventListener("click", prev);
 $("tSound").addEventListener("click", () => {
   S.sound = !S.sound;
   $("tSound").classList.toggle("on", S.sound);
-  if (S.sound) { ensureAudio(); beep(880, 55); }
+  $('tSound').setAttribute('aria-pressed', String(S.sound));
+  if (!S.sound) {
+    stopVoice();
+    $('soundLabel').textContent = 'SOUND · 语音';
+    return;
+  }
+  ensureAudio();
+  if (S.status === 'running') announcePhase();
+  else announce(cur().name);
 });
 
 $("tHaptic").addEventListener("click", () => {
@@ -2094,7 +2322,7 @@ $("tHaptic").addEventListener("click", () => {
 });
 
 document.addEventListener("keydown", (e) => {
-  if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  if (voicePanel.open || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
   if (e.key === " " || e.code === "Space") {
     e.preventDefault();
     if (S.status === "running") pause(); else start();
@@ -2110,6 +2338,7 @@ document.addEventListener("keydown", (e) => {
 /* 页面切到后台时自动暂停，避免回来时间跳变 */
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && S.status === "running") pause();
+  else if (document.hidden) stopVoice();
 });
 
 /* ============================================================
