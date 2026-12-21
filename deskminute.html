@@ -162,6 +162,11 @@
     z-index: 1;
   }
 
+  #filters { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:16px; color:var(--ink-2); font-size:12px; }
+  #filters select { color-scheme:dark; background:#121a29; max-width:100%; }
+  #filters .active { border-color:var(--mint); color:var(--mint); }
+  #filters a { color:var(--mint); margin-left:auto; }
+  .library { scroll-margin-top: 180px; }
   .stage-grid {
     display: grid;
     grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
@@ -385,6 +390,7 @@
   #viewBody[data-motion="neck"] #fig-upper,
   #viewBody[data-motion="breathe"] #farArm,
   #viewBody[data-motion="torso"] #farArm,
+  #viewBody[data-motion="elbow"] #farArm,
   #viewBody[data-motion="torso"] #fig-desk,
   #viewBody[data-motion="quad"] #fig-desk,
   #viewBody:not([data-motion="glute"]):not([data-motion="pelvis"]) #hipDetail,
@@ -888,8 +894,8 @@
 <header class="topbar">
   <div class="brand">
     <span class="brand-mark"></span>
-    <span class="brand-name">DESKMINUTE</span>
-    <span class="brand-sub">工位一分钟</span>
+    <span class="brand-name">FITNESSMINUTE</span>
+    <span class="brand-sub">摸鱼锻炼一分钟</span>
   </div>
 
   <div class="scene-wrap">
@@ -920,6 +926,10 @@
 </dialog>
 
 <div class="shell">
+  <div id="filters" role="group" aria-label="动作筛选">
+    <button class="chip" type="button" id="clearFilters">清空筛选</button>
+    <a href="#library" id="matchCount"></a>
+  </div>
   <div class="stage-grid">
 
     <!-- ===== 演示台 + 计时 ===== -->
@@ -1140,11 +1150,12 @@
               <path d="M123 151 Q92 63 169 57 L157 48 Q304 36 277 152 L263 133 L256 98 Q205 118 151 99 L136 137Z" fill="#353353"/>
               <path d="M124 110 Q130 62 212 66 Q145 72 124 110" fill="#7075a4"/>
               <path d="M141 128 Q162 117 181 126 M219 126 Q238 117 259 128" stroke="#503647" stroke-width="5" stroke-linecap="round" fill="none"/>
-              <g class="blink">
+              <g id="trainingEyes"><g class="blink">
                 <path d="M141 146 Q160 124 182 146 Q163 163 141 146 M218 146 Q240 124 259 146 Q237 163 218 146" fill="white"/>
                 <g id="eyeL"><circle cx="161" cy="145" r="9" fill="#38405b"/><circle cx="161" cy="145" r="5"/><circle cx="158" cy="142" r="2" fill="white"/></g>
                 <use id="eyeR" href="#eyeL" x="78"/>
-              </g>
+              </g></g>
+              <path id="closedEyes" opacity="0" d="M141 145 Q161 155 182 145 M218 145 Q239 155 259 145" fill="none" stroke="#503647" stroke-width="3"/>
               <path d="M199 154 l-5 20 q6 5 12 0 M182 195 Q200 205 218 195" stroke="#a45651" fill="none" stroke-width="3" stroke-linecap="round"/>
               <path d="M123 137 H184 Q195 174 144 164 Q132 161 132 137 M277 137 H216 Q205 174 256 164 Q268 161 268 137 M184 140 Q200 134 216 140" fill="none" stroke="#414364" stroke-width="3"/>
             </g>
@@ -1203,7 +1214,7 @@
     <!-- ===== 动作详情 ===== -->
     <aside class="panel detail">
       <div class="d-top">
-        <span class="d-idx" id="dIdx">NO. 01 / 12</span>
+        <span class="d-idx" id="dIdx"></span>
         <span class="vis-badge" id="dBadge" data-vis="隐形">隐形</span>
       </div>
       <h2 class="d-name" id="dName">提肛 · 凯格尔</h2>
@@ -1238,10 +1249,10 @@
   </div>
 
   <!-- ===== 动作库 ===== -->
-  <section class="library">
+  <section class="library" id="library">
     <div class="lib-head">
       <span class="lib-title">动作库</span>
-      <span class="lib-count" id="libCount">12 EXERCISES</span>
+      <span class="lib-count" id="libCount" aria-live="polite"></span>
       <span class="lib-hint">SPACE 开始 / 暂停 · ← → 切换</span>
     </div>
     <div class="cards" id="cards"></div>
@@ -1274,37 +1285,46 @@
 
 <script>
 /* ============================================================
-   数据层：动作库（内联，与 data/exercises.json 同源）
+   数据层：动作库与分类
    ============================================================ */
 const DATA = {
-  taxonomy: { scenes: ["开会", "摸鱼", "等回复", "通勤", "餐后"] },
+  taxonomy: {
+    scenes: ['开会','摸鱼','等回复','通勤','餐后','久坐后','屏幕间歇','午休'],
+    goals: {
+      '放松减压': ['breathe','tongue','shrug','blink'],
+      '活动关节': ['ankle','spine','elbow','fan','toes'],
+      '肌肉激活': ['kegel','soleus','grip','glute','quad','neck','toes'],
+      '坐姿调整': ['scapula','chin','shrug','spine'],
+      '用眼休息': ['eye','blink']
+    }
+  },
   exercises: [
     { id:"kegel", index:1, name:"提肛 · 凯格尔", alias:"盆底肌唤醒", region:"盆底", visibility:"隐形", scenes:["开会","摸鱼","等回复"], difficulty:1, duration:64, reps:8,
       pattern:[{phase:"收紧",seconds:3,hint:"呼气，像憋住排气一样向上提"},{phase:"保持",seconds:2,hint:"稳住，别憋气，正常呼吸"},{phase:"放松",seconds:3,hint:"完全松开，感受盆底回落"}],
       benefits:["改善盆底肌张力","缓解久坐会阴压迫","辅助预防痔疮与漏尿"],
       cues:["力量只用三成，能坚持才是有效训练","大腿、臀部、腹部保持松弛"],
       avoid:["不要屏息发力","急性炎症期、术后恢复期先咨询医生"], heat:96 },
-    { id:"soleus", index:2, name:"比目鱼肌泵", alias:"坐姿提踵", region:"下肢", visibility:"低存在感", scenes:["开会","摸鱼","餐后"], difficulty:1, duration:60, reps:12,
+    { id:"soleus", index:2, name:"比目鱼肌泵", alias:"坐姿提踵", region:"下肢", visibility:"低存在感", scenes:["开会","摸鱼","餐后","久坐后"], difficulty:1, duration:60, reps:12,
       pattern:[{phase:"抬脚跟",seconds:2,hint:"前脚掌贴地，脚跟缓慢离地到最高"},{phase:"顶点停",seconds:1,hint:"顶峰收紧小腿，不要弹跳"},{phase:"落回",seconds:2,hint:"控制住，两秒慢慢落下"}],
       benefits:["激活小腿第二心脏，促下肢回流","缓解久坐小腿水肿酸胀","辅助餐后血糖平稳"],
       cues:["全程脚掌不离地，膝盖角度不变","动作越慢越有效，别用惯性甩"],
       avoid:["静脉曲张急性期、下肢深静脉血栓史者慎做"], heat:88 },
-    { id:"grip", index:3, name:"桌面握力循环", alias:"鼠标手松解", region:"上肢", visibility:"隐形", scenes:["开会","摸鱼","等回复"], difficulty:1, duration:60, reps:15,
+    { id:"grip", index:3, name:"桌面握力循环", alias:"鼠标手松解", region:"上肢", visibility:"隐形", scenes:["开会","摸鱼","等回复","屏幕间歇"], difficulty:1, duration:60, reps:15,
       pattern:[{phase:"全力握拳",seconds:2,hint:"五指收拢，掌心发力"},{phase:"张开手指",seconds:2,hint:"十指尽力张开，像撑开一把伞"}],
       benefits:["缓解腕管与指屈肌紧张","改善长时间敲键盘的手部僵硬","提升前臂血液循环"],
       cues:["手腕保持中立，不要向内折","握与放都做到极限但不疼痛"],
       avoid:["腱鞘炎急性肿胀期减量或暂停"], heat:74 },
-    { id:"breathe", index:4, name:"4-2-6 腹式呼吸", alias:"核心唤醒呼吸", region:"呼吸", visibility:"隐形", scenes:["开会","等回复","通勤"], difficulty:1, duration:60, reps:5,
+    { id:"breathe", index:4, name:"4-2-6 腹式呼吸", alias:"核心唤醒呼吸", region:"呼吸", visibility:"隐形", scenes:["开会","等回复","通勤","午休"], difficulty:1, duration:60, reps:5,
       pattern:[{phase:"吸气",seconds:4,hint:"鼻子吸气，腹部向外鼓起，肩膀别抬"},{phase:"屏息",seconds:2,hint:"轻轻停住，不要用力憋"},{phase:"呼气",seconds:6,hint:"嘴微张，缓慢呼尽，肋骨下沉"}],
       benefits:["降低交感张力，快速冷静","激活深层核心，改善塌腰","缓解会议前的紧张性屏息"],
       cues:["手放腹部感受起伏，胸口尽量不动","呼气时长大于吸气是关键"],
       avoid:["感到头晕即恢复自然呼吸，不要硬撑"], heat:81 },
-    { id:"ankle", index:5, name:"勾脚绷脚泵", alias:"踝泵运动", region:"下肢", visibility:"隐形", scenes:["开会","摸鱼","通勤"], difficulty:1, duration:60, reps:10,
+    { id:"ankle", index:5, name:"勾脚绷脚泵", alias:"踝泵运动", region:"下肢", visibility:"隐形", scenes:["开会","摸鱼","通勤","久坐后"], difficulty:1, duration:60, reps:10,
       pattern:[{phase:"勾脚",seconds:3,hint:"脚尖回勾，小腿后侧拉长到极限"},{phase:"绷脚",seconds:3,hint:"脚尖下压，小腿前侧发力"}],
       benefits:["促进静脉回流，预防下肢血栓","缓解脚踝僵硬与鞋子压迫","久坐后起身更轻盈"],
       cues:["膝盖保持不动，只动踝关节","到极限位置停半秒再换方向"],
       avoid:["踝关节扭伤未愈者减小幅度"], heat:79 },
-    { id:"scapula", index:6, name:"肩胛后收", alias:"沉肩夹背", region:"肩颈", visibility:"隐形", scenes:["开会","等回复"], difficulty:1, duration:60, reps:6,
+    { id:"scapula", index:6, name:"肩胛后收", alias:"沉肩夹背", region:"肩颈", visibility:"隐形", scenes:["开会","等回复","屏幕间歇"], difficulty:1, duration:60, reps:6,
       pattern:[{phase:"夹紧",seconds:5,hint:"肩胛骨向下向后靠拢，胸口打开"},{phase:"放松",seconds:5,hint:"缓慢松开，肩膀落回原位"}],
       benefits:["改善圆肩驼背与含胸","缓解肩颈酸胀与头痛","提升坐姿气质与呼吸容量"],
       cues:["只夹肩胛，不要耸肩、不要挺腰","幅度小一点，重点是持续张力"],
@@ -1314,35 +1334,58 @@ const DATA = {
       benefits:["改善口呼吸与打鼾倾向","让下颌线条更紧致","辅助改善头前伸姿态"],
       cues:["鼻子呼吸，嘴唇始终闭合","牙齿轻咬不咬紧"],
       avoid:["颞下颌关节紊乱者避免用力顶压"], heat:68 },
-    { id:"glute", index:8, name:"单侧臀桥夹紧", alias:"坐姿臀部激活", region:"臀部", visibility:"隐形", scenes:["开会","摸鱼"], difficulty:1, duration:64, reps:8,
+    { id:"glute", index:8, name:"单侧臀桥夹紧", alias:"坐姿臀部激活", region:"臀部", visibility:"隐形", scenes:["开会","摸鱼","久坐后"], difficulty:1, duration:64, reps:8,
       pattern:[{phase:"左臀收紧",seconds:3,hint:"左侧坐骨向下压，臀肌发力"},{phase:"右臀收紧",seconds:3,hint:"换右侧，骨盆保持水平"},{phase:"双侧放松",seconds:2,hint:"整体松开，感受坐骨的压力"}],
       benefits:["激活久坐失活的臀肌","缓解梨状肌与坐骨神经压迫感","改善假胯与腰代偿"],
       cues:["上半身完全放松靠在椅背","力量放在臀侧深处而不是挤压"],
       avoid:["坐骨神经痛急性放射期不做"], heat:72 },
-    { id:"eye", index:9, name:"远近对焦切换", alias:"20-20-20 眼保健", region:"眼周", visibility:"隐形", scenes:["等回复","摸鱼","开会"], difficulty:1, duration:60, reps:6,
+    { id:"eye", index:9, name:"远近对焦切换", alias:"20-20-20 眼保健", region:"眼周", visibility:"隐形", scenes:["等回复","摸鱼","开会","屏幕间歇"], difficulty:1, duration:60, reps:6,
       pattern:[{phase:"看远处",seconds:5,hint:"望向 6 米外的固定目标，别眨眼太频"},{phase:"看近处",seconds:5,hint:"视线回到屏幕或指尖，缓慢过渡"}],
       benefits:["放松睫状肌，缓解视疲劳","减轻屏幕引起的干涩","降低头痛与眼部酸胀"],
       cues:["头不动，只动眼","过渡时慢一点，不要猛扫"],
       avoid:["出现复视或持续胀痛请就医筛查"], heat:86 },
-    { id:"neck", index:10, name:"颈部等长对抗", alias:"手撑抗阻", region:"肩颈", visibility:"低存在感", scenes:["开会","等回复"], difficulty:1, duration:60, reps:6,
+    { id:"neck", index:10, name:"颈部等长对抗", alias:"手撑抗阻", region:"肩颈", visibility:"低存在感", scenes:["开会","等回复","午休"], difficulty:1, duration:60, reps:6,
       pattern:[{phase:"左侧对抗",seconds:5,hint:"手掌抵左太阳穴，头轻压手，头不动"},{phase:"右侧对抗",seconds:5,hint:"换右侧，力量只到三成"}],
       benefits:["稳定颈椎深层肌群","缓解久坐颈部疲劳","预防落枕与僵硬"],
       cues:["全程脖子不动，只有肌肉在使劲","配合正常呼吸，不憋气"],
       avoid:["颈椎有骨刺、眩晕、手麻者先就医"], heat:70 },
-    { id:"spine", index:11, name:"坐姿脊柱旋转", alias:"椅上松腰", region:"腰腹", visibility:"低存在感", scenes:["摸鱼","开会"], difficulty:1, duration:64, reps:8,
+    { id:"spine", index:11, name:"坐姿脊柱旋转", alias:"椅上松腰", region:"腰腹", visibility:"低存在感", scenes:["摸鱼","开会","久坐后"], difficulty:1, duration:64, reps:8,
       pattern:[{phase:"向左旋转",seconds:4,hint:"骨盆钉住，胸腔向左转，吸气拉长"},{phase:"向右旋转",seconds:4,hint:"换右侧，转到无痛的最大角度"}],
       benefits:["缓解腰背僵硬与腰椎压力","改善坐骨不平衡","促进消化与肠道蠕动"],
       cues:["脊柱向上延伸再旋转，不要塌腰","双手扶椅背帮助控制幅度"],
       avoid:["腰椎间盘突出急性期禁做旋转"], heat:76 },
-    { id:"quad", index:12, name:"坐姿直腿等长", alias:"股四头静态收缩", region:"下肢", visibility:"低存在感", scenes:["开会","等回复"], difficulty:2, duration:64, reps:8,
+    { id:"quad", index:12, name:"坐姿直腿等长", alias:"股四头静态收缩", region:"下肢", visibility:"低存在感", scenes:["开会","等回复","久坐后"], difficulty:2, duration:64, reps:8,
       pattern:[{phase:"伸膝绷紧",seconds:4,hint:"一条腿伸直勾脚，大腿前侧绷紧"},{phase:"放下放松",seconds:4,hint:"缓慢收回，换另一条腿继续"}],
       benefits:["强化膝关节周围稳定","改善久坐膝关节僵硬","提升基础代谢"],
       cues:["伸膝时脚尖回勾效果更好","腰部贴住椅背，不要塌腰代偿"],
-      avoid:["膝关节术后或积液期遵医嘱"], heat:65 }
+      avoid:["膝关节术后或积液期遵医嘱"], heat:65 },
+    { id:'chin', index:13, name:'坐姿收下巴', alias:'头颈水平回收', region:'肩颈', visibility:'隐形', scenes:['开会','屏幕间歇','久坐后'], difficulty:1, duration:60, reps:10,
+      pattern:[{phase:'轻收下巴',seconds:3,hint:'视线平视，头向后平移一点'},{phase:'回到中立',seconds:3,hint:'缓慢回正，不要向前探头'}],
+      cues:['耳朵向肩膀正上方靠近','下巴保持水平，双肩放松'], avoid:['不要低头或用手推下巴','出现眩晕或颈痛立即停止'], benefits:['练习头颈对齐','打断长时间前探的姿势'] },
+    { id:'shrug', index:14, name:'耸肩再放松', alias:'肩带提起与沉降', region:'肩颈', visibility:'低存在感', scenes:['等回复','午休','久坐后'], difficulty:1, duration:60, reps:10,
+      pattern:[{phase:'轻提双肩',seconds:2,hint:'吸气，双肩轻轻向耳朵靠近'},{phase:'慢慢沉肩',seconds:4,hint:'呼气，肩膀自然落下'}],
+      cues:['头不动，左右肩一起抬','放松手指和下巴'], avoid:['不要猛耸肩或用力向下压'], benefits:['感受肩带松紧变化','给持续伏案的肩颈短暂休息'] },
+    { id:'toes', index:15, name:'坐姿抬脚尖', alias:'脚跟着地抬前掌', region:'下肢', visibility:'隐形', scenes:['开会','餐后','久坐后','摸鱼'], difficulty:1, duration:60, reps:12,
+      pattern:[{phase:'抬前脚掌',seconds:2,hint:'脚跟不离地，抬起双脚前掌'},{phase:'轻轻落下',seconds:3,hint:'控制前脚掌，慢慢放平'}],
+      cues:['双膝朝前，脚跟稳稳着地','脚趾自然伸展'], avoid:['不要用脚掌拍地，踝关节疼痛时停止'], benefits:['活动踝关节','感受小腿前侧发力'] },
+    { id:'fan', index:16, name:'手指扇形开合', alias:'指间舒展', region:'上肢', visibility:'低存在感', scenes:['等回复','屏幕间歇','摸鱼'], difficulty:1, duration:60, reps:10,
+      pattern:[{phase:'五指分开',seconds:3,hint:'手腕放松，手指像扇子一样展开'},{phase:'轻轻并拢',seconds:3,hint:'手指伸直靠拢，不握拳'}],
+      cues:['前臂有支撑，双手同时做','手指自然伸直，不反折'], avoid:['不要撑到疼痛或麻木'], benefits:['活动指间肌肉','让手指离开键盘短暂休息'] },
+    { id:'blink', index:17, name:'轻闭眼放松', alias:'屏幕间歇休息', region:'眼周', visibility:'隐形', scenes:['午休','等回复','屏幕间歇'], difficulty:1, duration:60, reps:6,
+      pattern:[{phase:'轻闭双眼',seconds:4,hint:'轻轻合上眼皮，放松眉心'},{phase:'睁眼远望',seconds:6,hint:'缓慢睁眼，看向远处，自然眨眼'}],
+      cues:['坐稳后再闭眼','放下屏幕，保持自然呼吸'], avoid:['不要挤眼或按压眼球','驾驶或需要观察环境时不要做'], benefits:['暂时中断近距离注视','放松眼周肌肉'] },
+    { id:'elbow', index:18, name:'坐姿屈肘', alias:'前臂轻抬', region:'上肢', visibility:'中', scenes:['午休','久坐后','屏幕间歇'], difficulty:1, duration:60, reps:10,
+      pattern:[{phase:'屈肘抬手',seconds:3,hint:'肘部贴近身体，前臂向肩膀靠近'},{phase:'缓慢放回',seconds:3,hint:'将前臂放回水平位置'}],
+      cues:['先移开桌面物品，双手空握','上臂稳定，手腕保持自然'], avoid:['不要甩动前臂或用肩膀借力'], benefits:['活动肘关节','改变持续打字时的固定姿势'] }
   ]
 };
 
 const EX = DATA.exercises;
+const facets = {
+  region: ['部位', [...new Set(EX.map(e => e.region))]],
+  goal: ['目标', Object.keys(DATA.taxonomy.goals)],
+  visibility: ['显眼程度', [...new Set(EX.map(e => e.visibility))]]
+};
 const CIRC = 2 * Math.PI * 170;
 
 /* ============================================================
@@ -1358,6 +1401,7 @@ const S = {
   lastTs: 0,
   rafId: 0,
   scene: "all",
+  filters: {region:'', goal:'', visibility:''},
   sound: false,
   haptic: false
 };
@@ -1541,6 +1585,45 @@ function cue(kind) {
 /* ============================================================
    界面渲染
    ============================================================ */
+function matches(e, filters) {
+  return (!filters.region || e.region === filters.region) &&
+    (!filters.visibility || e.visibility === filters.visibility) &&
+    (!filters.goal || DATA.taxonomy.goals[filters.goal].includes(e.id));
+}
+
+function updateFilters() {
+  const visible = filtered();
+  for (const key of Object.keys(facets)) {
+    const input = $('filter-'+key);
+    input.value = S.filters[key];
+    input.classList.toggle('active', !!input.value);
+    for (const option of input.options) {
+      const candidate = {...S.filters, [key]:option.value};
+      option.disabled = !EX.some(e => inScene(e) && matches(e,candidate));
+    }
+  }
+  $('matchCount').textContent = `查看 ${visible.length} 个动作 ↓`;
+  renderChips();
+  if (!visible.includes(cur())) select(EX.indexOf(visible[0]));
+  else { renderCards(); renderDetail(); }
+}
+
+for (const [key, [label, options]] of Object.entries(facets)) {
+  const input = document.createElement('select');
+  input.id = 'filter-'+key;
+  input.className = 'chip';
+  input.setAttribute('aria-label', label);
+  input.add(new Option('全部'+label, ''));
+  for (const name of options) input.add(new Option(name, name));
+  input.onchange = () => { S.filters[key] = input.value; updateFilters(); };
+  $('clearFilters').before(input);
+}
+$('clearFilters').onclick = () => {
+  S.scene = 'all';
+  for (const key of Object.keys(facets)) S.filters[key] = '';
+  updateFilters();
+};
+
 function renderChips() {
   const box = $("chips");
   box.innerHTML = "";
@@ -1552,18 +1635,16 @@ function renderChips() {
     b.innerHTML = "<span>" + (sc === "all" ? "全部" : sc) + "</span>";
     b.addEventListener("click", () => {
       S.scene = sc;
-      renderChips();
-      const visible = filtered();
-      if (visible.length && visible.indexOf(cur()) < 0) select(EX.indexOf(visible[0]));
-      renderCards();
+      // 切换场景时保留兼容的组合；无匹配时优先展示新场景。
+      if (!filtered().length) for (const key of Object.keys(facets)) S.filters[key] = '';
+      updateFilters();
     });
     box.appendChild(b);
   });
 }
 
-function filtered() {
-  return S.scene === "all" ? EX : EX.filter((e) => e.scenes.indexOf(S.scene) >= 0);
-}
+function inScene(e) { return S.scene === 'all' || e.scenes.includes(S.scene); }
+function filtered() { return EX.filter(e => inScene(e) && matches(e,S.filters)); }
 
 function starText(n) {
   return n >= 3 ? "★★★" : n === 2 ? "★★☆" : "★☆☆";
@@ -1618,10 +1699,10 @@ function renderDetail() {
     .map((c) => '<div class="cue-item"><span class="bul">◆</span><span>' + c + "</span></div>")
     .join("");
 
-  let related = EX.filter((o) => o.region === e.region && o.id !== e.id);
+  let related = filtered().filter((o) => o.region === e.region && o.id !== e.id);
   let relLabel = "同部位拓展 · RELATED";
   if (!related.length) {
-    related = EX.filter((o) => o.id !== e.id && o.scenes.some((sc) => e.scenes.indexOf(sc) >= 0));
+    related = filtered().filter((o) => o.id !== e.id && o.scenes.some((sc) => e.scenes.indexOf(sc) >= 0));
     relLabel = "同场景拓展 · SAME SCENE";
   }
   related = related.slice(0, 4);
@@ -1674,6 +1755,22 @@ function setPhaseText(txt, tone, hint, animate) {
 const NS = "http://www.w3.org/2000/svg";
 
 const DEMO = {
+  chin: {view:'body', spot:'neck', motion:'chin',
+    arrows:{mode:'h', x:130, y:47, gap:12, rotUp:-90, rotDown:90},
+    steps:[{t:'下巴水平后收 ←',d:'up'},{t:'回到中立位 →',d:'down'}]},
+  shrug: {view:'body', spot:'shoulder', motion:'shrug',
+    arrows:{mode:'v', x:125, y:65, gap:12, rotUp:0, rotDown:180},
+    steps:[{t:'轻轻提肩 ↑',d:'up'},{t:'呼气沉肩 ↓',d:'down'}]},
+  toes: {view:'body', spot:'ankle', motion:'toes',
+    arrows:{mode:'v', x:316, y:230, gap:12, rotUp:0, rotDown:180},
+    steps:[{t:'脚跟着地，前掌抬起 ↑',d:'up'},{t:'前脚掌慢慢落地 ↓',d:'down'}]},
+  fan: {view:'hand', spot:'palm', motion:'fan',
+    steps:[{t:'五指向外舒展',d:'up'},{t:'手指伸直并拢',d:'down'}]},
+  blink: {view:'face', spot:'eye', motion:'blink',
+    steps:[{t:'轻闭双眼，眉心放松',d:'up'},{t:'缓慢睁眼，望向远处',d:'down'}]},
+  elbow: {view:'body', spot:'hand', motion:'elbow',
+    arrows:{mode:'v', x:253, y:71, gap:12, rotUp:0, rotDown:180},
+    steps:[{t:'固定上臂，前臂抬起 ↑',d:'up'},{t:'慢慢放回水平 ↓',d:'down'}]},
   kegel: {
     view: "body", spot: "pelvis", motion: "pelvis",
     arrows: { mode: "v", x: 192, y: 150, count: 2, gap: 12, rotUp: 0, rotDown: 180 },
@@ -1864,16 +1961,22 @@ const fingers = [78, 89, 81, 61, 59].map((length, i) => {
   return { length, lines };
 });
 
-function drawGrip(amount) {
+function drawGrip(amount, fan = false) {
   fingers.forEach(({ length, lines }, i) => {
     const thumb = i === 4;
-    const curl = ease((amount - (thumb ? .24 : (3-i)*.045)) / .76);
+    const curl = fan ? 0 : ease((amount - (thumb ? .24 : (3-i)*.045)) / .76);
     const x = thumb ? 170 : 166 + i*22;
     const y = thumb ? 192 : 139;
     // 近节先向掌心转，末节折回；拇指最后压在四指外侧。
     const spread = (i - 1.5)*12*(1-curl);
     const joint = thumb ? [143+42*curl, 164+6*curl] : [x+spread*.42, y-length*.48+10*curl];
     const tip = thumb ? [128+81*curl, 137+21*curl] : [x+spread, y-length+(length+24)*curl];
+    if (fan) {
+      const angle = thumb ? -.33-.63*amount : (i-1.5)*.31*amount;
+      const dx = length*Math.sin(angle), dy = -length*Math.cos(angle);
+      joint.splice(0, 2, x+dx*.5, y+dy*.5);
+      tip.splice(0, 2, x+dx, y+dy);
+    }
     const base = `M${x} ${y} L${joint} L${tip}`;
     lines[0].setAttribute('d', base);
     lines[1].setAttribute('d', base);
@@ -1925,8 +2028,11 @@ function drawPose() {
   const progress = ease(t / (id === 'quad' && !i ? .56 : 1));
   const amount = !active ? 0 : direction === 'hold' ? 1 : i ? 1-progress : progress;
   const side = !active ? 0 : (i ? -1 : 1) * ease(t/.42) * ease((1-t)/.42);
-  if (id === 'grip') return drawGrip(amount);
-  if (id === 'eye' || id === 'tongue') {
+  if (id === 'grip' || id === 'fan') return drawGrip(amount, id === 'fan');
+  if (demoOf().view === 'face') {
+    const closed = id === 'blink' && active ? (i ? 1-ease(t/.18) : ease(t/.22)) : 0;
+    transform('trainingEyes', `translate(0 145) scale(1 ${1-closed}) translate(0 -145)`);
+    $('closedEyes').setAttribute('opacity', closed);
     const near = active && id === 'eye' ? (i ? ease(t/.35) : S.round > 1 ? 1-ease(t/.35) : 0) : 0;
     transform('eyeL', `translate(${near*4} ${near*2})`);
     transform('eyeR', `translate(${-near*8} 0)`);
@@ -1935,6 +2041,7 @@ function drawPose() {
   }
 
   const heel = id === 'soleus' ? amount : 0;
+  const toes = id === 'toes' ? amount : 0;
   const lift = 13*heel;
   const ankle = id === 'ankle' ? side : 0;
   const extend = id === 'quad' ? amount : 0;
@@ -1942,27 +2049,31 @@ function drawPose() {
     const straighten = (leg === 'near') === (S.round%2 === 1) ? extend : 0;
     const swing = 84*straighten + (id === 'ankle' ? 40 : 0);
     transform(leg+'Leg', `translate(${10*heel} ${-lift}) rotate(${-swing} 260 158)`);
-    transform(leg+'Foot', `translate(${-10*heel} ${lift}) rotate(${23*heel} 297 264) rotate(${-19*ankle-5*straighten} 266 245)`);
+    transform(leg+'Foot', `translate(${-10*heel} ${lift}) rotate(${23*heel} 297 264) rotate(${-19*ankle-5*straighten} 266 245) rotate(${-21*toes} 255 264)`);
   }
   path('thigh', `M160 137 Q153 165 177 165 L261 ${170-lift} Q279 ${156-lift} 263 ${145-lift} L199 133Z`);
   const breath = id === 'breathe' ? amount*10 : active ? 1-Math.cos(S.elapsedMs*.0015) : 0;
   const shoulder = id === 'scapula' ? amount : 0;
   const twist = id === 'spine' ? side : 0;
+  const shrug = id === 'shrug' ? 10*amount : 0;
+  const chin = id === 'chin' ? 8*amount : 0;
+  const bend = id === 'elbow' ? -70*amount : 0;
+  transform('farArm', `translate(0 ${-shrug})`);
   path('shirtBody', `M173 63 Q156 65 157 91 L159 119 L156 142 Q177 149 208 141 Q${211+breath*2} 124 ${210+shoulder*5} 97 Q213 72 194 63Z`);
-  transform('fig-arm', `translate(${-11*shoulder+twist*21} ${3*shoulder})`);
+  transform('fig-arm', `translate(${-11*shoulder+twist*21} ${3*shoulder-shrug})`);
   transform('forearm', id === 'breathe'
     ? `translate(186 115) rotate(16) scale(${.39+breath*.013} 1) translate(-186 -115)`
-    : `rotate(${-3*shoulder+twist*12} 186 115)`);
-  transform('fig-head', `translate(${twist*6} 0) skewX(${twist*4})`);
+    : `rotate(${-3*shoulder+twist*12+shrug*.8+bend} 186 115)`);
+  transform('fig-head', `translate(${twist*6-chin} 0) skewX(${twist*4})`);
   transform('fig-upper', `translate(184 140) scale(${1-.13*twist} 1) translate(-184 -140)`);
   if (id === 'neck') {
     drawPress('leftPress', 1, Math.max(0,side));
     drawPress('rightPress', -1, Math.max(0,-side));
   }
   if (id === 'glute' || id === 'kegel') drawHipDetail(id, active, i, t, amount);
-  const offset = {calf:[10*heel,-lift], ankle:[45,-16], shoulder:[-12-11*shoulder,3*shoulder],
+  const offset = {calf:[10*heel,-lift], ankle:id==='toes' ? [1,-5*toes] : [45,-16], shoulder:[-12-11*shoulder,3*shoulder-shrug],
     pelvis:[-10,6-10*amount], hip:[-30,0], chest:[12+breath,10], thigh:[0,-lift/2]}[demoOf().spot] || [0,0];
-  $('zoneLayer').setAttribute('transform', `translate(${offset})`);
+  $('zoneLayer').setAttribute('transform', `translate(${offset}) rotate(${bend} 186 115)`);
 }
 
 function renderDemo() {
@@ -1983,6 +2094,10 @@ function renderDemo() {
 
   if (d.view === "face") {
     show(face.querySelector("#faceMouth"), d.spot === "mouth");
+  } else if (d.motion === 'neck') {
+    // 正面颈部演示复用头像，切换时清除闭眼和近看姿态。
+    for (const id of ['trainingEyes','eyeL','eyeR']) $(id).removeAttribute('transform');
+    $('closedEyes').setAttribute('opacity', 0);
   }
 
   const svg = activeSvg();
@@ -2237,8 +2352,12 @@ function select(i) {
   setPhaseText("准备", "ready", "按空格或下方按钮开始", false);
 }
 
-function prev() { select((S.idx - 1 + EX.length) % EX.length); }
-function next() { select((S.idx + 1) % EX.length); }
+function moveExercise(delta) {
+  const list = filtered();
+  if (list.length > 1) select(EX.indexOf(list[(list.indexOf(cur())+delta+list.length)%list.length]));
+}
+function prev() { moveExercise(-1); }
+function next() { moveExercise(1); }
 
 /* ============================================================
    会话存储与统计
@@ -2344,9 +2463,7 @@ document.addEventListener("visibilitychange", () => {
 /* ============================================================
    初始化
    ============================================================ */
-renderChips();
-renderCards();
-renderDetail();
+updateFilters();
 renderDemo();
 renderBeat();
 paintMainBtn();
