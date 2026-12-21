@@ -1134,7 +1134,7 @@
         <svg class="demo-svg" id="viewHand" viewBox="76 28 248 238" xmlns="http://www.w3.org/2000/svg" hidden aria-label="手部握力演示">
           <path d="M173 268 L171 216 Q149 193 157 137 Q200 122 242 137 Q249 190 228 217 L230 268" fill="url(#skin)"/>
           <path d="M165 154 Q193 169 230 152 M168 169 Q189 178 190 202 M182 214 Q200 220 219 214" stroke="#ce7963" fill="none" opacity=".7"/>
-          <g id="digits" fill="none" stroke-linecap="round"></g>
+          <g id="digits" fill="url(#skin)" stroke="#d58a6b" stroke-width="1"></g>
           <path d="M169 235 Q200 242 232 235 L234 268 H167Z" fill="url(#shirt)"/>
           <g class="hotspot" data-spot="palm"><circle class="ring" cx="200" cy="170" r="51"/></g>
           <g class="arrow-layer"></g>
@@ -1952,36 +1952,28 @@ function transform(id, value) { $(id).setAttribute('transform', value); }
 function path(id, value) { $(id).setAttribute('d', value); }
 
 const fingers = [78, 89, 81, 61, 59].map((length, i) => {
-  const group = el('g');
-  const lines = ['#c97b62', '#ffcb9e', '#f4ae88'].map((color, j) => {
-    const line = el('path', { stroke: color, 'stroke-width': (i === 4 ? 22 : 19) - j * 1.4 });
-    group.appendChild(line);
-    return line;
-  });
-  $('digits').appendChild(group);
-  return { length, lines };
+  const radius = i === 4 ? 10.5 : 9;
+  const shape = el('rect', { x:-radius, y:-radius, width:2*radius, rx:radius });
+  $('digits').appendChild(shape);
+  return { length, radius, shape };
 });
 
 function drawGrip(amount, fan = false) {
-  fingers.forEach(({ length, lines }, i) => {
+  fingers.forEach(({ length, radius, shape }, i) => {
     const thumb = i === 4;
     const curl = fan ? 0 : ease((amount - (thumb ? .24 : (3-i)*.045)) / .76);
+    // 只绘制正面可见的外轮廓。指尖折回后，轮廓上沿由指节接替。
+    const fold = ease((curl-.45)/.55);
     const x = thumb ? 170 : 166 + i*22;
-    const y = thumb ? 192 : 139;
-    // 近节先向掌心转，末节折回；拇指最后压在四指外侧。
-    const spread = (i - 1.5)*12*(1-curl);
-    const joint = thumb ? [143+42*curl, 164+6*curl] : [x+spread*.42, y-length*.48+10*curl];
-    const tip = thumb ? [128+81*curl, 137+21*curl] : [x+spread, y-length+(length+24)*curl];
+    const y = thumb ? 192 : 139 + 24*fold;
+    let angle = thumb ? -.65 + 1.53*curl : (i-1.5)*.16*(1-curl);
+    let visible = thumb ? length-9*curl : length-(length-29)*ease(curl/.8)+24*fold;
     if (fan) {
-      const angle = thumb ? -.33-.63*amount : (i-1.5)*.31*amount;
-      const dx = length*Math.sin(angle), dy = -length*Math.cos(angle);
-      joint.splice(0, 2, x+dx*.5, y+dy*.5);
-      tip.splice(0, 2, x+dx, y+dy);
+      angle = thumb ? -.33-.63*amount : (i-1.5)*.31*amount;
+      visible = length;
     }
-    const base = `M${x} ${y} L${joint} L${tip}`;
-    lines[0].setAttribute('d', base);
-    lines[1].setAttribute('d', base);
-    lines[2].setAttribute('d', `M${joint} L${tip}`);
+    shape.setAttribute('height', visible+2*radius);
+    shape.setAttribute('transform', `translate(${x} ${y}) rotate(${angle*180/Math.PI}) translate(0 ${-visible})`);
   });
 }
 
