@@ -2,6 +2,7 @@
   "name": "deskminute",
   "private": true,
   "scripts": {
+    "dev": "node dev.cjs",
     "build": "node build.cjs"
   },
   "devDependencies": {
