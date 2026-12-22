@@ -407,6 +407,11 @@
   }
   .demo-svg[hidden] { display: none; }
   #viewFace [hidden] { display: none; }
+  #viewFace .focus-guide { opacity: 0; transition: opacity .35s ease, transform .6s cubic-bezier(.2,.8,.2,1); transform-box: view-box; transform-origin: center; }
+  #viewFace .focus-guide.on { opacity: .72; }
+  #viewFace .focus-guide.remote { stroke: var(--blue); }
+  #viewFace .focus-guide.near { stroke: var(--mint); }
+  #viewFace .focus-lid { opacity: .35; transition: d .6s ease, opacity .35s ease; }
 
   .demo-defs { position:absolute; }
   .blink { transform-box:fill-box; transform-origin:center; animation: humanBlink 5.3s ease infinite; }
@@ -647,6 +652,27 @@
     border-color: transparent;
     box-shadow: 0 0 18px rgba(0, 245, 160, 0.4);
     font-weight: 700;
+  }
+
+  /* 桌面端把计时台压缩到首屏内：演示、音乐、计时和控制一次可见 */
+  @media (min-width: 1081px) {
+    .stage {
+      min-height: 0;
+      padding: 16px 18px 14px;
+    }
+    .demo-stage {
+      padding: 9px 10px 10px;
+    }
+    .demo-svg { max-height: 250px; }
+    .demo-pill { margin-top: 2px; padding: 8px 16px; font-size: 13px; }
+    .music-row { margin-top: 8px; gap: 8px; }
+    .timer-row { gap: 16px; margin-top: 10px; }
+    .ring-wrap { width: 174px; }
+    .phase-text { font-size: clamp(25px, 2.8vw, 36px); }
+    .controls { margin-top: 10px; }
+    .btn { padding: 8px 15px; }
+    .btn-main { padding: 10px 28px; }
+    .beatbar { margin-top: 10px; }
   }
 
   /* ---- 右侧详情 ---- */
@@ -1191,6 +1217,7 @@
                 <use id="eyeR" href="#eyeL" x="78"/>
               </g></g>
               <path id="closedEyes" opacity="0" d="M141 145 Q161 155 182 145 M218 145 Q239 155 259 145" fill="none" stroke="#503647" stroke-width="3"/>
+              <path id="focusLid" class="focus-lid" d="M141 146 Q161 124 182 146 M218 146 Q240 124 259 146" fill="none" stroke="#7d8aa8" stroke-width="2"/>
               <path d="M199 154 l-5 20 q6 5 12 0 M182 195 Q200 205 218 195" stroke="#a45651" fill="none" stroke-width="3" stroke-linecap="round"/>
               <path d="M123 137 H184 Q195 174 144 164 Q132 161 132 137 M277 137 H216 Q205 174 256 164 Q268 161 268 137 M184 140 Q200 134 216 140" fill="none" stroke="#414364" stroke-width="3"/>
             </g>
@@ -1204,6 +1231,11 @@
             <text x="294" y="276" fill="#d4fff5" font-size="11" text-anchor="middle">舌位示意</text>
           </g>
           <g class="hotspot" data-spot="eye"><circle class="ring" cx="239" cy="145" r="24"/></g>
+          <g id="focusGuide" class="focus-guide" fill="none" stroke-width="2" stroke-dasharray="5 6">
+            <circle id="focusRemote" cx="200" cy="145" r="42"/>
+            <circle id="focusNear" cx="200" cy="145" r="20"/>
+            <path d="M145 104 Q200 78 255 104"/>
+          </g>
           <g class="arrow-layer"></g>
         </svg>
 
@@ -2211,12 +2243,32 @@ function drawPose() {
   const side = !active ? 0 : (i ? -1 : 1) * ease(t/.42) * ease((1-t)/.42);
   if (id === 'grip' || id === 'fan') return drawGrip(amount, id === 'fan');
   if (demoOf().view === 'face') {
+    const focus = id === 'eye' && active;
+    const remote = focus && i === 0;
+    const focusAmount = focus ? (i === 0 ? ease(t/.34) : 1-ease(t/.34)) : 0;
     const closed = id === 'blink' && active ? (i ? 1-ease(t/.18) : ease(t/.22)) : 0;
     transform('trainingEyes', `translate(0 145) scale(1 ${1-closed}) translate(0 -145)`);
     $('closedEyes').setAttribute('opacity', closed);
-    const near = active && id === 'eye' ? (i ? ease(t/.35) : S.round > 1 ? 1-ease(t/.35) : 0) : 0;
-    transform('eyeL', `translate(${near*4} ${near*2})`);
-    transform('eyeR', `translate(${-near*8} 0)`);
+    // 以两只眼睛各自的几何中心计算：看近时向鼻侧收拢，看远时只回到中性位，
+    // 不做夸张的“斗鸡眼/散开眼”。瞳孔直径只做轻微变化，符合真实调焦感。
+    const convergence = remote ? 0 : 5.5*focusAmount;
+    const leftX = convergence;
+    const rightX = -convergence;
+    const gazeY = (remote ? -1.2 : 1.1)*focusAmount;
+    const scale = remote ? 1.045 : .965;
+    transform('eyeL', `translate(${leftX} ${gazeY}) translate(161 145) scale(${scale}) translate(-161 -145)`);
+    transform('eyeR', `translate(${rightX} ${gazeY}) translate(239 145) scale(${scale}) translate(-239 -145)`);
+    const guide = $('focusGuide');
+    guide.classList.toggle('on', focus);
+    guide.classList.toggle('remote', remote);
+    guide.classList.toggle('near', focus && !remote);
+    guide.setAttribute('transform', `translate(0 ${remote ? -5*focusAmount : 5*focusAmount}) scale(${remote ? 1.035 : .975})`);
+    $('focusRemote').setAttribute('opacity', remote ? 1 : .2);
+    $('focusNear').setAttribute('opacity', remote ? .2 : 1);
+    $('focusLid').setAttribute('opacity', focus ? .52 : .35);
+    $('focusLid').setAttribute('d', remote
+      ? `M141 146 Q161 ${124-4*focusAmount} 182 146 M218 146 Q240 ${124-4*focusAmount} 259 146`
+      : `M141 146 Q161 ${124+5*focusAmount} 182 146 M218 146 Q240 ${124+5*focusAmount} 259 146`);
     path('tongue', `M266 ${225-8*amount} Q295 ${241-63*amount} 322 ${222-5*amount} Q295 269 266 ${225-8*amount}`);
     return;
   }
@@ -2279,6 +2331,8 @@ function renderDemo() {
     // 正面颈部演示复用头像，切换时清除闭眼和近看姿态。
     for (const id of ['trainingEyes','eyeL','eyeR']) $(id).removeAttribute('transform');
     $('closedEyes').setAttribute('opacity', 0);
+    $('focusGuide').classList.remove('on', 'remote', 'near');
+    $('focusLid').setAttribute('opacity', .35);
   }
 
   const svg = activeSvg();
