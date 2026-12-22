@@ -370,6 +370,31 @@
     gap: 6px;
     z-index: 3;
   }
+  .demo-title {
+    position: absolute;
+    left: 16px;
+    top: 12px;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    max-width: 60%;
+  }
+  .demo-title .name {
+    color: var(--ink);
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: .03em;
+    line-height: 1.25;
+    text-shadow: 0 2px 14px rgba(0,0,0,.35);
+  }
+  .demo-title .alias {
+    color: var(--ink-3);
+    font-family: var(--mono);
+    font-size: 14px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
   .demo-note .bar { width: 16px; height: 1px; background: rgba(255, 255, 255, 0.2); }
 
   .demo-svg {
@@ -944,6 +969,10 @@
       <!-- 人物动作演示 -->
       <div class="demo-stage" id="demoStage">
         <div class="demo-glowbg"></div>
+        <div class="demo-title" aria-live="polite">
+          <span class="name" id="demoTitle">提肛 · 凯格尔</span>
+          <span class="alias" id="demoAlias">盆底肌唤醒</span>
+        </div>
         <div class="demo-note"><span class="bar"></span><span>外表不动 · 隐蔽偷练</span></div>
 
         <svg class="demo-defs" width="0" height="0" aria-hidden="true" focusable="false">
@@ -1827,6 +1856,8 @@ function renderCards() {
 
 function renderDetail() {
   const e = cur();
+  $("demoTitle").textContent = e.name;
+  $("demoAlias").textContent = e.alias;
   const [name, bpm] = scores[e.id];
   $('musicTitle').textContent = `${name} · ${bpm} BPM`;
   $("dIdx").textContent = "NO. " + String(e.index).padStart(2, "0") + " / " + String(EX.length).padStart(2, "0");
